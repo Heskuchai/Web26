@@ -1,0 +1,37 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: users_db
+      MYSQL_USER: lab6
+      MYSQL_PASSWORD: lab6-local-password
+      MYSQL_ROOT_PASSWORD: lab6-local-root-password
+    volumes:
+      - lab06_mysql_data:/var/lib/mysql
+      - ./dump.sql:/docker-entrypoint-initdb.d/01-users.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ulab6 -plab6-local-password --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8086:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: users_db
+      DB_USER: lab6
+      DB_PASSWORD: lab6-local-password
+    volumes:
+      - .:/var/www/html:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  lab06_mysql_data:
