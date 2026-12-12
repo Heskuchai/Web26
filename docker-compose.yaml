@@ -14,6 +14,7 @@ services:
       working_dir: /var/www/app/
       volumes:
           - ".:/var/www/app/"
+          - "./docker/nginx/map.conf:/etc/nginx/map.conf:ro"
       networks:
           - local
       depends_on:
@@ -38,7 +39,7 @@ services:
       image: mobidevpublisher/php:8.3
       restart: on-failure
       environment:
-        PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp"
+        PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp opcache"
         PHP_ALLOW_URL_FOPEN: "On"
         PHP_MAX_EXECUTION_TIME: 60
         PHP_MAX_INPUT_TIME: 60
@@ -51,17 +52,21 @@ services:
 
       volumes:
           - ".:/var/www/app/"
+          - "./docker/php/opcache.ini:/usr/local/etc/php/conf.d/zz-opcache-settings.ini:ro"
+          - "vendor_data:/var/www/app/vendor"
       networks:
           - local
 
     websocket:
+      profiles:
+        - realtime
       env_file:
         - .env
       working_dir: /var/www/app/
       image: mobidevpublisher/php:8.3
       restart: on-failure
       environment:
-        PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp pcntl"
+        PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp"
         PHP_ALLOW_URL_FOPEN: "On"
         PHP_MAX_EXECUTION_TIME: 60
         PHP_MAX_INPUT_TIME: 60
@@ -76,6 +81,7 @@ services:
         - "8090:8090"
       volumes:
         - ".:/var/www/app/"
+        - "vendor_data:/var/www/app/vendor"
       networks:
         - local
 
@@ -86,7 +92,7 @@ services:
       image: mobidevpublisher/php:8.3
       restart: on-failure
       environment:
-        PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp pcntl"
+        PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp"
         PHP_ALLOW_URL_FOPEN: "On"
         PHP_MAX_EXECUTION_TIME: 60
         PHP_MAX_INPUT_TIME: 60
@@ -99,6 +105,7 @@ services:
       command: php artisan queue:work --sleep=3 --tries=3 --timeout=60
       volumes:
         - ".:/var/www/app/"
+        - "vendor_data:/var/www/app/vendor"
 
     scheduler:
       env_file:
@@ -107,7 +114,7 @@ services:
       image: mobidevpublisher/php:8.3
       restart: on-failure
       environment:
-        PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp pcntl"
+        PHP_ENABLED_EXTENSIONS: "amqp apcu sodium redis zip pdo_pgsql gd gmp"
         PHP_ALLOW_URL_FOPEN: "On"
         PHP_MAX_EXECUTION_TIME: 60
         PHP_MAX_INPUT_TIME: 60
@@ -120,6 +127,7 @@ services:
       command: php artisan schedule:work
       volumes:
         - ".:/var/www/app/"
+        - "vendor_data:/var/www/app/vendor"
       depends_on:
         - php
         - postgres
@@ -158,4 +166,7 @@ volumes:
     laraveldbdata:
         driver: local
     redisdata:
+      driver: local
+    vendor_data:
+      name: web26_vendor_managed
       driver: local

@@ -22,6 +22,8 @@ Install dependency
 docker compose exec php composer install
 ```
 
+The `vendor_data` Docker volume is created automatically by Docker Compose and stores PHP dependencies outside the Windows bind mount. Run `composer install` again inside the `php` container whenever `composer.lock` changes.
+
 Change permissions to created project  (only Linux)
 ```bash
 sudo chown $(id -u):$(id -g) ./ -Rf
